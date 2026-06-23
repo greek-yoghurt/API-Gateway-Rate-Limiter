@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: gateway-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - gateway-mesh
+
+  api-gateway:
+    build: .
+    container_name: api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=super_secret_gateway_master_key_123!
+    depends_on:
+      - redis
+    networks:
+      - gateway-mesh
+
+  user-service:
+    build:
+      context: .                  # 🚀 Lift context to the root folder
+      dockerfile: ./src/services/Dockerfile # Explicitly point to the sub-folder dockerfile
+    container_name: user-service
+    ports:
+      - "4001:4001"
+    environment:
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    networks:
+      - gateway-mesh
+
+networks:
+  gateway-mesh:
+    driver: bridge
